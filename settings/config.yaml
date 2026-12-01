@@ -1,0 +1,38 @@
+# MaratonaScore Configuration File
+
+# Time limits (in minutes)
+time_limits:
+  contest: 300    # 5 hours
+  homework: 9600  # 160 hours (1 week approx)
+  contest_overrides:
+    1.xlsx: 240
+    2.xlsx: 240
+    3.xlsx: 240
+    4.xlsx: 240
+    5.xlsx: 240
+    6.xlsx: 240
+    7.xlsx: 300
+    8.xlsx: 300
+    9.xlsx: 300
+    10.xlsx: 300
+
+# Base values for scoring
+base_values:
+  contest: 4
+  homework: 0
+  upsolving: 0
+
+# Score bonuses
+score_bonuses:
+  contest: 20
+  homework: 10
+
+# Person bonuses
+person_bonuses:
+  contest: 5
+  homework: 5
+
+# Contest settings
+contest_settings:
+  number_of_contests: 10
+  ignore_worst_contests: 2

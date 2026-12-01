@@ -28,6 +28,17 @@ Settings& Settings::getInstance() {
     return instance;
 }
 
+int Settings::contestTimeLimit(const std::string& file_path) const {
+    auto separator = file_path.find_last_of("/\\");
+    const auto filename = file_path.substr(
+        separator == std::string::npos ? 0 : separator + 1);
+    const auto override_limit = contest_time_limits.find(filename);
+    if (override_limit != contest_time_limits.end()) {
+        return override_limit->second;
+    }
+    return CONTEST_TIME_LIMIT;
+}
+
 void Settings::setDefaultValues() {
     // Time limits
     CONTEST_TIME_LIMIT = 300;
@@ -54,6 +65,7 @@ void Settings::setDefaultValues() {
 void Settings::loadFromFile(const std::string& filename) {
     try {
         YAML::Node config = YAML::LoadFile(filename);
+        std::map<std::string, int> time_limits_by_file;
 
         // Load time limits
         if (config["time_limits"]) {
@@ -63,6 +75,14 @@ void Settings::loadFromFile(const std::string& filename) {
             if (config["time_limits"]["homework"]) {
                 HOMEWORK_TIME_LIMIT =
                     config["time_limits"]["homework"].as<int>();
+            }
+            if (const auto overrides = config["time_limits"]["contest_overrides"]) {
+                time_limits_by_file = overrides.as<std::map<std::string, int>>();
+                for (const auto& [file, minutes] : time_limits_by_file) {
+                    if (minutes <= 0) {
+                        throw std::invalid_argument("Invalid contest time limit for " + file);
+                    }
+                }
             }
         }
 
@@ -118,6 +138,7 @@ void Settings::loadFromFile(const std::string& filename) {
             }
         }
 
+        contest_time_limits.swap(time_limits_by_file);
         std::cout << "Configuration loaded successfully from: " << filename
                   << std::endl;
     } catch (const YAML::Exception& e) {

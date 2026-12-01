@@ -15,6 +15,7 @@
 #ifndef MSCR_SETTINGS_HPP
 #define MSCR_SETTINGS_HPP
 
+#include <map>
 #include <string>
 
 #include "maratona_score/export.hpp"
@@ -29,6 +30,7 @@ class MARATONASCORE_API Settings {
     Settings& operator=(const Settings&) = delete;
 
     void loadFromFile(const std::string& filename);
+    int contestTimeLimit(const std::string& file_path) const;
 
     // Time limits
     int CONTEST_TIME_LIMIT;
@@ -54,6 +56,7 @@ class MARATONASCORE_API Settings {
    private:
     Settings();
     void setDefaultValues();
+    std::map<std::string, int> contest_time_limits;
 };
 
 }  // namespace MaratonaScore

@@ -106,7 +106,7 @@ Contest ScoreboardParser::parse(const std::string& file_path,
     int TIME_LIMIT;
 
     if (contestType == CONTEST) {
-        TIME_LIMIT = Settings::getInstance().CONTEST_TIME_LIMIT;
+        TIME_LIMIT = Settings::getInstance().contestTimeLimit(file_path);
     } else if (contestType == HOMEWORK) {
         TIME_LIMIT = Settings::getInstance().HOMEWORK_TIME_LIMIT;
     } else {
@@ -121,6 +121,8 @@ Contest ScoreboardParser::parse(const std::string& file_path,
     uint32_t col_count = wks.columnCount();
 
     Contest contest(contestType);
+    const auto filename = file_path.substr(file_path.find_last_of("/\\") + 1);
+    contest.setId(filename.substr(0, filename.find_last_of('.')));
     std::vector<std::pair<Performance, std::string>> temp_performances;
 
     for (uint32_t r = 2; r <= row_count; ++r) {
