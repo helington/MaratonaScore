@@ -40,6 +40,9 @@ _deps/
 .vscode-test/
 .claude/
 
+# Local credentials
+.env
+
 # Generated output files
 *.csv
 scoreboard.csv

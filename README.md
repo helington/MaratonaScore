@@ -47,19 +47,16 @@ cmake --build build
 
 ### 2. Prepare your data
 
-Copy configuration templates:
+Create `data/` and place the numbered vJudge exports there:
 
 ```bash
-mkdir -p data settings
-cp templates/settings/* settings/
-cp templates/data/* data/
+mkdir -p data
 ```
 
-Place your vJudge-exported Excel files in the `data/` folder:
-
-- Contests: `1.xlsx`, `2.xlsx`, ..., `N.xlsx`
-- Homeworks: `H1.xlsx`, `H2.xlsx`, ..., `HN.xlsx`
-- Finals (optional): `finals.txt`
+For the selection, use `1.xlsx` through `10.xlsx` and keep homework
+exports (`H*.xlsx`) out of that folder. The finals import creates
+`data/finals.txt` when the Codeforces results are available. The clone
+already includes `settings/config.yaml` and `settings/blacklist.txt`.
 
 **Important**: Excel files must be exported from **vJudge** with:
 
@@ -68,17 +65,30 @@ Place your vJudge-exported Excel files in the `data/` folder:
 
 ### 3. Configure the system
 
-Edit [`settings/config.yaml`](templates/settings/config.yaml) with your scoring rules:
+The current selection uses four-hour contests for rounds 1–6 and five-hour
+contests for rounds 7–10. Configure those limits in
+[`settings/config.yaml`](settings/config.yaml):
 
 ```yaml
 time_limits:
-  contest: 300      # 5 hours
-  homework: 9600    # ~1 week
+  contest: 300      # Default in minutes
+  homework: 9600
+  contest_overrides:
+    1.xlsx: 240
+    2.xlsx: 240
+    3.xlsx: 240
+    4.xlsx: 240
+    5.xlsx: 240
+    6.xlsx: 240
+    7.xlsx: 300
+    8.xlsx: 300
+    9.xlsx: 300
+    10.xlsx: 300
 
 base_values:
   contest: 4        # Base points per problem in contest
-  homework: 2       # Base points per problem in homework
-  upsolving: 1      # Points for upsolving
+  homework: 0
+  upsolving: 0
 
 score_bonuses:
   contest: 20       # Ranking bonus for 1st place in contests
@@ -113,14 +123,13 @@ This will process the sample contests and generate `scoreboard.csv` in `build/bi
 
 ### 5. Run with your own data
 
-Once you've prepared your data:
+From the project root, generate the ranking by running:
 
 ```bash
-cd build/bin
-./maratona_score ../../data/ ../../settings/
+./build/bin/maratona_score ./data ./settings ./scoreboard.csv
 ```
 
-The final scoreboard will be generated as `scoreboard.csv` in the current directory.
+`scoreboard.csv` is written to the project root.
 
 ---
 
@@ -158,7 +167,13 @@ maratona_score [data_path] [settings_path] [output_path]
 
 ---
 
-The CSV lists each team's points for every regular contest and the final, including placement bonuses. `Discarded Contests` lists the contests with recorded results that were removed from the totals. An absence is shown as zero and can count toward the discard limit.
+The CSV shows points per regular contest and for the final, including placement
+bonuses. Each stage column shows the points earned before the drops.
+`Discarded Contests` lists recorded results removed from the totals. Absences
+appear as zero and can fill a drop slot. The CSV omits homework and upsolving
+columns. `Total Contest Score` contains the retained points for solved problems,
+`Bonus Score` contains the retained placement bonuses, and `Overall Score`
+contains the ranking total.
 
 ## 📊 How It Works
 
@@ -168,26 +183,33 @@ The system calculates scores based on three factors:
 
 Each solved problem earns points depending on activity type and submission time:
 
-- **During a regular contest**: The first contest uses the configured base value. Each subsequent contest is worth 10% more per solved problem.
-- **During homework**: Points depend on the configured homework base value and the homework index.
-- **After deadline (upsolving)**: 1 point
+- A regular contest awards `base_values.contest × 1.10^(contest_number - 1)`
+  per problem solved within its time limit. With a base value of 4, a problem
+  is worth 4 points in contest 1 and about 9.43 in contest 10.
+- Each problem solved in the final is worth 20 points.
+- Upsolving and homework contribute zero with the selection inputs and
+  configuration above. Homework files, if supplied, can still award placement
+  bonuses.
 
 ### 2. **Ranking Bonuses**
 
 Top N solvers receive linearly decreasing bonuses based on their placement:
 
-- **Contests**: Top 5 get bonuses (1st: 20, 2nd: 16, 3rd: 12, 4th: 8, 5th: 4)
-- **Homeworks**: Top 5 get bonuses (1st: 10, 2nd: 8, 3rd: 6, 4th: 4, 5th: 2)
+Regular contests and the final award 20, 16, 12, 8, and 4 points for first
+through fifth place. Placement is determined by problems solved and then
+by lower penalty.
 
 The number of ranked positions (`person_bonuses`) and max bonus values (`score_bonuses`) are configurable.
 
 ### 3. **Worst Results Dropped**
 
-The N worst contests are dropped (configurable), allowing contestants to have bad days without severely hurting their final score.
+The two lowest regular contest scores are dropped per team with
+`ignore_worst_contests: 2`. The drop compares the sum of solved-problem points
+and the placement bonus for each contest. The final is added after the drops.
 
 ### Calculation Example
 
-**Scenario**: A team solves 3 problems in a contest (within deadline) and finishes in 2nd place.
+**Scenario**: A team solves 3 problems within the deadline in contest 1 and finishes in 2nd place.
 
 ```text
 Points from problems = 3 × 4 = 12 points
@@ -237,11 +259,65 @@ python3 scripts/import_codeforces_finals.py standings.json &&
   ./build/bin/maratona_score ./data ./settings ./scoreboard.csv
 ```
 
-The importer matches each official Codeforces handle against the
-`codeforces_handle,vjudge_team_id` columns in `handles.csv` and writes
-`data/finals.txt`. Rows with blank handles in the mapping are skipped. The
-import reports missing handles and duplicate mappings before replacing the
-finals file. Use `--handles` or `--output` to override those paths.
+For a Codeforces Gym contest, create an API key using an account with access
+to the contest. Set the credentials in a local `.env` file at the project root:
+
+```dotenv
+CODEFORCES_API_KEY=
+CODEFORCES_API_SECRET=
+```
+
+Fill in both values. The file is ignored by Git, and values already set in
+your terminal take precedence. Then pass the numeric Gym ID:
+
+```bash
+python3 scripts/import_codeforces_finals.py --contest-id 123456 &&
+  ./build/bin/maratona_score ./data ./settings ./scoreboard.csv
+```
+
+To save the response for a rehearsal or later import, run
+`python3 scripts/import_codeforces_finals.py --contest-id 123456 --download-json standings.json`.
+
+### Match Codeforces participants to the vJudge ranking
+
+Create `handles.csv` in the project root using the exact `Team ID` values
+from `scoreboard.csv`. For example:
+
+```csv
+codeforces_handle,vjudge_team_id
+SSerbS,Samuel Serbim
+,m_ceci
+```
+
+Use a mapping for the same edition as the contest exports. The importer
+processes only official `CONTESTANT` entries, so virtual, practice, and
+out-of-competition entries are skipped. It matches the remaining handles
+against `handles.csv` and writes `data/finals.txt`. If an official handle has no saved mapping, the importer
+fills a blank CSV row when the Codeforces handle or team name matches exactly
+one VJudge ID, ignoring case. Existing mappings take priority. Exact matches
+are saved even when other handles still need review. The importer keeps the
+previous finals file when any handle remains unresolved. For rehearsals or
+contests with guests, use `--skip-unmapped` to report and exclude those
+participants. Placement bonuses are calculated among the imported participants.
+Use `--handles` to choose a different mapping or `--output` to choose a
+different finals file. Keep `.env`, `handles.csv`, and the selection data local.
+
+### Rehearse with the previous selection
+
+Use the previous edition's vJudge exports and mapping. For that edition, use
+a 300-minute contest limit and omit the per-file overrides. From the project
+root, run:
+
+```bash
+python3 scripts/import_codeforces_finals.py --contest-id 106443 --skip-unmapped &&
+  ./build/bin/maratona_score ./data ./settings ./scoreboard.csv
+```
+
+The importer prints the excluded handles. Before using a result as official,
+check that the excluded handles are outside the selection. For the current
+selection, use its own Gym ID and run with all eligible handles mapped.
+
+### Manual finals entry
 
 You can also enter results manually in [`data/finals.txt`](templates/data/finals.txt).
 
