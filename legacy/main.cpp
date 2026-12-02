@@ -83,14 +83,14 @@ int main(int argc, char* argv[]) {
         }
     }
 
-    scoreboard.applyContestFiltering();
-
     try {
         scoreboard.addContest(FinalParser().parse(base_path + "finals.txt"),
                               Settings::getInstance().NUMBER_OF_CONTESTS);
     } catch (const std::exception& e) {
         std::cerr << "Could not load finals: " << e.what() << '\n';
     }
+
+    scoreboard.applyContestFiltering();
 
     std::ofstream out(export_path);
     scoreboard.renderCSV(out);

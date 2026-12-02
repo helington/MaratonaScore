@@ -146,12 +146,10 @@ void Scoreboard::applyContestFiltering() {
              i++) {
             const std::string& contestId = allContestScores[i].first;
 
-            auto it = contestant.contestScores.find(contestId);
-            if (it != contestant.contestScores.end()) {
-                it->second.discarded = true;
-                solveToSubtract += it->second.solve;
-                bonusToSubtract += it->second.bonus;
-            }
+            auto& score = contestant.contestScores[contestId];
+            score.discarded = true;
+            solveToSubtract += score.solve;
+            bonusToSubtract += score.bonus;
         }
 
         contestant.scoreContest -= solveToSubtract;

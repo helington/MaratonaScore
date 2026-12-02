@@ -169,8 +169,8 @@ maratona_score [data_path] [settings_path] [output_path]
 
 The CSV shows points per regular contest and for the final, including placement
 bonuses. Each stage column shows the points earned before the drops.
-`Discarded Contests` lists recorded results removed from the totals. Absences
-appear as zero and can fill a drop slot. The CSV omits homework and upsolving
+`Discarded Contests` lists every dropped contest, including absences and
+other results worth zero points. The CSV omits homework and upsolving
 columns. `Total Contest Score` contains the retained points for solved problems,
 `Bonus Score` contains the retained placement bonuses, and `Overall Score`
 contains the ranking total.
@@ -205,7 +205,7 @@ The number of ranked positions (`person_bonuses`) and max bonus values (`score_b
 
 The two lowest regular contest scores are dropped per team with
 `ignore_worst_contests: 2`. The drop compares the sum of solved-problem points
-and the placement bonus for each contest. The final is added after the drops.
+and the placement bonus for each contest. The final is always retained.
 
 ### Calculation Example
 
