@@ -16,7 +16,7 @@
 
 #include <algorithm>
 #include <fstream>
-#include <sstream>
+#include <regex>
 #include <stdexcept>
 #include <vector>
 
@@ -33,23 +33,29 @@ Contest FinalParser::parse(const std::string& file_path) {
         throw std::runtime_error("Could not open finals file: " + file_path);
     }
 
-    std::string teamID = "";
-
+    const std::regex result_pattern(R"(\s*(\S(?:.*?\S)?)\s+(\d+)\s+(\d+)\s*)");
     std::vector<std::tuple<int, int, std::string>> temp_performances;
+    std::string line;
+    int line_number = 0;
 
-    while (f_in >> teamID) {
-        if (teamID[0] == '#') continue;
-        int problemsSolved = 0;
-        int penalty = 0;
+    while (std::getline(f_in, line)) {
+        ++line_number;
+        const auto first = line.find_first_not_of(" \t\r");
+        if (first == std::string::npos || line[first] == '#') continue;
 
-        f_in >> problemsSolved >> penalty;
-
-        temp_performances.emplace_back(problemsSolved, penalty, teamID);
+        std::smatch result;
+        if (!std::regex_match(line, result, result_pattern)) {
+            throw std::runtime_error("Invalid finals result on line " +
+                                     std::to_string(line_number));
+        }
+        temp_performances.emplace_back(std::stoi(result[2].str()),
+                                       std::stoi(result[3].str()),
+                                       result[1].str());
     }
 
     f_in.close();
 
-    std::sort(temp_performances.begin(), temp_performances.end(),
+    std::stable_sort(temp_performances.begin(), temp_performances.end(),
               [](const auto& a, const auto& b) {
                   if (std::get<0>(a) != std::get<0>(b)) {
                       return std::get<0>(a) > std::get<0>(b);

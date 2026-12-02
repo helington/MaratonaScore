@@ -227,9 +227,23 @@ The exported scoreboards should follow ICPC-style format with:
 - Problem columns with submissions/acceptances
 - Timestamp information
 
-### Finals Format (Manual Entry)
+### Finals
 
-The finals are typically hosted on **Codeforces** (not vJudge), so results must be entered manually in [`data/finals.txt`](templates/data/finals.txt).
+For an individual ICPC-style Codeforces contest, save the finished, unfrozen
+`contest.standings` API response as JSON. From the project root, run:
+
+```bash
+python3 scripts/import_codeforces_finals.py standings.json &&
+  ./build/bin/maratona_score ./data ./settings ./scoreboard.csv
+```
+
+The importer matches each official Codeforces handle against the
+`codeforces_handle,vjudge_team_id` columns in `handles.csv` and writes
+`data/finals.txt`. Rows with blank handles in the mapping are skipped. The
+import reports missing handles and duplicate mappings before replacing the
+finals file. Use `--handles` or `--output` to override those paths.
+
+You can also enter results manually in [`data/finals.txt`](templates/data/finals.txt).
 
 **Format**: Plain text file with one team per line in the format:
 
@@ -247,7 +261,7 @@ charlie_code 3 120
 
 **Fields**:
 
-- `TeamID`: Team identifier (must match IDs in other files)
+- `TeamID`: Exact team identifier from the ranking. Spaces are allowed.
 - `ProblemsSolved`: Number of problems solved during finals
 - `Penalty`: Total penalty time (ICPC format)
 
