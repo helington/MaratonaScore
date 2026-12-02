@@ -44,10 +44,10 @@ _deps/
 *.csv
 scoreboard.csv
 
-# Data files (uncomment if you want to ignore data)
-# data/
-# *.xlsx
-# *.xls
+# Local contest data
+data/
+*.xlsx
+*.xls
 
 # Log files
 *.log

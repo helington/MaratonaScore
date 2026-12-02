@@ -29,7 +29,9 @@ void Scoreboard::addContest(const Contest& contest, int index) {
         contestants[teamID].ContestsPerformance[contest.getId()] = &performance;
 
         if (contest.getType() == CONTEST) {
-            double solve = getSolveScore(contest.getType(), performance, index);
+            const double solve = contest.getId() == "FINALS"
+                ? 20.0 * performance.getProblemsSolved()
+                : getSolveScore(CONTEST, performance, index);
             double upsolve = getUpsolveScore(performance);
             double bonus = performance.getBonusScore();
 
@@ -53,8 +55,12 @@ void Scoreboard::addContest(const Contest& contest, int index) {
 }
 
 void Scoreboard::renderCSV(std::ostream& os) const {
-    os << "Team ID,Total Contest Score,Total Homework Score,Total Upsolved "
-          "Score,Bonus Score,Overall Score\n";
+    const int contest_count = Settings::getInstance().NUMBER_OF_CONTESTS;
+    os << "Team ID";
+    for (int i = 1; i <= contest_count; ++i) {
+        os << ",Contest " << i;
+    }
+    os << ",Final,Discarded Contests,Total Contest Score,Bonus Score,Overall Score\n";
 
     // Create sorted list of contestants by total score (descending)
     std::vector<std::pair<std::string, const Contestant*>> sortedContestants;
@@ -71,11 +77,25 @@ void Scoreboard::renderCSV(std::ostream& os) const {
               });
 
     for (const auto& [teamID, contestant] : sortedContestants) {
-        os << teamID << "," << contestant->getScoreContest() << ","
-           << contestant->getScoreHomework() << ","
-           << contestant->getScoreUpsolved() << ","
-           << contestant->getScoreBonus() << "," << contestant->getTotalScore()
-           << "\n";
+        os << teamID;
+        std::string discarded_contests;
+        for (int i = 1; i <= contest_count; ++i) {
+            const auto contest_id = std::to_string(i);
+            const auto score = contestant->contestScores.find(contest_id);
+            os << ',' << (score == contestant->contestScores.end()
+                              ? 0.0 : score->second.total());
+            if (score != contestant->contestScores.end() && score->second.discarded) {
+                if (!discarded_contests.empty()) discarded_contests += ' ';
+                discarded_contests += contest_id;
+            }
+        }
+        const auto final_score = contestant->contestScores.find("FINALS");
+        os << ',' << (final_score == contestant->contestScores.end()
+                          ? 0.0 : final_score->second.total())
+           << ',' << discarded_contests
+           << ',' << contestant->getScoreContest()
+           << ',' << contestant->getScoreBonus()
+           << ',' << contestant->getTotalScore() << '\n';
     }
 }
 
@@ -128,6 +148,7 @@ void Scoreboard::applyContestFiltering() {
 
             auto it = contestant.contestScores.find(contestId);
             if (it != contestant.contestScores.end()) {
+                it->second.discarded = true;
                 solveToSubtract += it->second.solve;
                 bonusToSubtract += it->second.bonus;
             }

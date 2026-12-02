@@ -158,6 +158,8 @@ maratona_score [data_path] [settings_path] [output_path]
 
 ---
 
+The CSV lists each team's points for every regular contest and the final, including placement bonuses. `Discarded Contests` lists the contests with recorded results that were removed from the totals. An absence is shown as zero and can count toward the discard limit.
+
 ## 📊 How It Works
 
 The system calculates scores based on three factors:
@@ -166,7 +168,8 @@ The system calculates scores based on three factors:
 
 Each solved problem earns points depending on activity type and submission time:
 
-- **During contest/homework**: `base_value` points (4 for contests, 2 for homeworks)
+- **During a regular contest**: The first contest uses the configured base value. Each subsequent contest is worth 10% more per solved problem.
+- **During homework**: Points depend on the configured homework base value and the homework index.
 - **After deadline (upsolving)**: 1 point
 
 ### 2. **Ranking Bonuses**
@@ -253,7 +256,7 @@ charlie_code 3 120
 - Finals are optional - the system works without them
 - This format allows integration of external platforms (Codeforces, AtCoder, etc.)
 - The finals contest is added as a special contest after all regular contests
-- Scores are calculated using the same rules as regular contests
+- Each solved problem in the finals is worth 20 points. Placement bonuses follow the regular contest rules.
 
 ### Blacklist
 

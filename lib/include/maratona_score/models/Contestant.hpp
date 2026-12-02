@@ -44,6 +44,7 @@ class MARATONASCORE_API Contestant {
     struct ContestScore {
         double solve;
         double bonus;
+        bool discarded = false;
         double total() const;
     };
 

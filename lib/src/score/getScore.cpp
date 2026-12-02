@@ -25,8 +25,7 @@ double getSolveScore(CONTEST_TYPE contestType, const Performance& performance,
     double problem_value = 0.0;
     if (contestType == CONTEST) {
         problem_value = Settings::getInstance().CONTEST_BASE_VALUE *
-                        pow(2, double(contestIndex) /
-                                   Settings::getInstance().NUMBER_OF_CONTESTS);
+                        std::pow(1.10, contestIndex);
     } else if (contestType == HOMEWORK) {
         problem_value = Settings::getInstance().HOMEWORK_BASE_VALUE *
                         pow(2, double(contestIndex) /
